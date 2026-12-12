@@ -185,6 +185,16 @@ export type TranscriptListRow =
       readonly key: string;
       readonly ordinal: null;
       readonly open: boolean;
+      /**
+       * How many messages, the person's and the agent's, the old part holds;
+       * `null` while a row in it is not described yet.
+       */
+      readonly messageCount: number | null;
+      /**
+       * While the old part is folding away in front of the reader, the last of
+       * its rows, which the fold draws closing over them; `null` at rest.
+       */
+      readonly closing: readonly TranscriptListRow[] | null;
     };
 
 /** The fold's key: one per chat, so opening and closing it never remounts it. */
@@ -1275,7 +1285,15 @@ export function transcriptListRows(input: {
 export interface OldHistoryFold {
   readonly cut: OldHistoryCut & { readonly kind: "fold" };
   readonly open: boolean;
+  /** Whether the old part is folding away in front of the reader right now. */
+  readonly closing: boolean;
 }
+
+/**
+ * How many of the old part's last rows a closing fold draws: enough to fill a
+ * tall screen of short rows, which is all of them the reader can see.
+ */
+const OLD_HISTORY_CLOSING_ROWS = 30;
 
 /**
  * The fold, laid over the finished list: one item where the old part starts,
@@ -1289,13 +1307,15 @@ function foldOldHistory(
   window: TranscriptWindow | null,
 ): readonly TranscriptListRow[] {
   if (oldHistory === null) return rows;
-  const { cut, open } = oldHistory;
+  const { cut, open, closing } = oldHistory;
   let ordinalEnd = 0;
+  const placedRole = new Map<number, ChatMessageModel["role"]>();
   if (window !== null) {
     const placedCreatedAt = new Map<number, number>();
     for (const row of rows) {
       if (row.kind === "hydrated" && row.ordinal !== null) {
         placedCreatedAt.set(row.ordinal, row.model.createdAt);
+        placedRole.set(row.ordinal, row.model.role);
       }
     }
     ordinalEnd = oldHistoryOrdinalEnd({
@@ -1312,14 +1332,44 @@ function foldOldHistory(
     if (row.kind === "fold") return false;
     return isOldHistoryRow(cut, row.model);
   };
-  if (!rows.some(inFold)) return rows;
+  const folded = rows.filter(inFold);
+  if (folded.length === 0) return rows;
   const fold: TranscriptListRow = {
     kind: "fold",
     key: OLD_HISTORY_FOLD_KEY,
     ordinal: null,
     open,
+    messageCount: foldMessageCount(folded, window, ordinalEnd, placedRole),
+    closing: closing && !open ? folded.slice(-OLD_HISTORY_CLOSING_ROWS) : null,
   };
   return [fold, ...(open ? rows : rows.filter((row) => !inFold(row)))];
+}
+
+/**
+ * The messages a fold holds: every ordinal it covers that is not a notice,
+ * and the live rows it holds that have none yet. `null` when a covered ordinal
+ * is described by nothing yet, since its role is not known.
+ */
+function foldMessageCount(
+  folded: readonly TranscriptListRow[],
+  window: TranscriptWindow | null,
+  ordinalEnd: number,
+  placedRole: ReadonlyMap<number, ChatMessageModel["role"]>,
+): number | null {
+  let count = 0;
+  if (window !== null) {
+    for (let ordinal = 0; ordinal < ordinalEnd; ordinal += 1) {
+      const role = placedRole.get(ordinal) ?? window.skeleton[ordinal]?.role;
+      if (role === undefined) return null;
+      if (role !== "system") count += 1;
+    }
+  }
+  const live = new Set<string>();
+  for (const row of folded) {
+    if (row.kind !== "hydrated" || row.ordinal !== null) continue;
+    if (row.model.role !== "system") live.add(row.model.id);
+  }
+  return count + live.size;
 }
 
 function unfoldedTranscriptListRows(

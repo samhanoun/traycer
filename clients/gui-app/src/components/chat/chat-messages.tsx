@@ -245,6 +245,7 @@ import {
   type OldHistoryCut,
 } from "@/lib/chat/old-history-cut";
 import { OLD_HISTORY_FOLD_EASE_MS } from "@/components/courier/old-history-fold-row";
+import { useMotionEnabled } from "@/lib/animation/use-motion-enabled";
 import {
   use,
   useCallback,
@@ -2615,6 +2616,10 @@ function ChatMessagesInner(props: ChatMessagesInnerProps) {
     }, OLD_HISTORY_FOLD_EASE_MS);
     return () => clearTimeout(eased);
   }, [foldArrivals, foldEasingIn]);
+  // The rows it takes close over in front of the reader as it arrives, unless
+  // motion is off: then they are gone at once.
+  const motionEnabled = useMotionEnabled();
+  const oldHistoryClosing = foldEasingIn && motionEnabled;
   // Whether a closed fold holds this row, so it is not on screen.
   const hiddenByFold = useCallback(
     (message: ChatMessageModel): boolean =>
@@ -2668,10 +2673,15 @@ function ChatMessagesInner(props: ChatMessagesInnerProps) {
         splitLongTurns,
         oldHistory:
           oldHistoryCutNow?.kind === "fold"
-            ? { cut: oldHistoryCutNow, open: oldHistoryOpen }
+            ? {
+                cut: oldHistoryCutNow,
+                open: oldHistoryOpen,
+                closing: oldHistoryClosing,
+              }
             : null,
       }),
     [
+      oldHistoryClosing,
       oldHistoryCutNow,
       oldHistoryOpen,
       renderedMessages,

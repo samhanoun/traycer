@@ -17,6 +17,7 @@ import {
 import { useReadingWidthStyle } from "@/lib/layout-overrides";
 import {
   createContext,
+  Fragment,
   memo,
   use,
   useCallback,
@@ -610,6 +611,22 @@ export const ChatTimeline = memo(function ChatTimeline({
                 open={item.open}
                 onToggle={oldHistory.onToggleFold}
                 easeIn={oldHistory.foldEasingIn}
+                messageCount={item.messageCount}
+                closing={
+                  item.closing === null ? null : (
+                    <CourierSkinContext value={false}>
+                      <CourierThreadContext value={null}>
+                        {item.closing.map((row) =>
+                          row.kind === "fold" ? null : (
+                            <Fragment key={row.key}>
+                              {renderTranscriptRow(row, null)}
+                            </Fragment>
+                          ),
+                        )}
+                      </CourierThreadContext>
+                    </CourierSkinContext>
+                  )
+                }
               />
             )}
           </>

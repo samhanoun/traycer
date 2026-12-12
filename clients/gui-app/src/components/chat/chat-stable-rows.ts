@@ -312,7 +312,13 @@ function isTranscriptListRowUnchanged(
     return isChatMessageUnchanged(a.model, b.model);
   }
   if (a.kind === "fold" || b.kind === "fold") {
-    return a.kind === "fold" && b.kind === "fold" && a.open === b.open;
+    return (
+      a.kind === "fold" &&
+      b.kind === "fold" &&
+      a.open === b.open &&
+      a.messageCount === b.messageCount &&
+      a.closing === b.closing
+    );
   }
   if (b.kind !== "placeholder") return false;
   // Skeleton entries arrive whole and are never mutated in place, so reference
