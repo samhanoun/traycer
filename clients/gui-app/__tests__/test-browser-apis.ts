@@ -418,6 +418,15 @@ if (typeof Element !== "undefined") {
   if (typeof elementProto.scrollBy !== "function") {
     elementProto.scrollBy = (): void => undefined;
   }
+  // Web Animations: jsdom has none. Rows that fade in or close into the old
+  // chat's fold call `animate` as they mount and `cancel` as they leave.
+  if (!("animate" in Element.prototype)) {
+    Object.defineProperty(Element.prototype, "animate", {
+      configurable: true,
+      writable: true,
+      value: () => ({ cancel: (): void => undefined }),
+    });
+  }
 }
 
 // jsdom throws "Not implemented" from HTMLCanvasElement.getContext (logged to

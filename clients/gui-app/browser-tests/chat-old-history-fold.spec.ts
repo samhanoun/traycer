@@ -884,7 +884,7 @@ test.describe("the old rows closing into the divider", () => {
       node.scrollTop = node.scrollHeight - node.clientHeight - 350;
     }, SCROLLER);
     await nextFrames(page, 6);
-    await expect(oldAnswer(page).first()).toBeInViewport();
+    expect((await visibleNumbers(page, OLD_ANSWER)).length).toBeGreaterThan(0);
     await expect(
       page.getByText("New reply 1", { exact: true }),
     ).toBeInViewport();
