@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import type { ChatOldHistory } from "@traycer/protocol/host/epic/chat-records";
 import { setCourierDetailedView } from "@/stores/courier/courier-detailed-view-store";
+import { stubElementAnimate } from "@/components/chat/__tests__/element-animate-stub";
 import { settleLegendList } from "@/components/chat/__tests__/legend-list-test-environment";
 import {
   CHAT_ARTIFACT,
@@ -40,12 +41,16 @@ import {
   publishBot,
 } from "./chat-tile-old-history-harness";
 
+let restoreElementAnimate: () => void = () => undefined;
+
 beforeEach(() => {
+  restoreElementAnimate = stubElementAnimate();
   resetQueueEditTileTest();
   hostState.turnRunning = false;
   setCourierDetailedView(CHAT_ARTIFACT.id, false);
 });
 afterEach(() => {
+  restoreElementAnimate();
   cleanUpQueueEditTileTest();
 });
 

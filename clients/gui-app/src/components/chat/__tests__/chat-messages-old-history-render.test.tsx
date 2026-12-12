@@ -1,7 +1,8 @@
-import { cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent } from "@testing-library/react";
 import type { ComponentProps, ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatMessage } from "@/stores/composer/chat-store";
+import { advanceLegendListTime } from "./legend-list-test-environment";
 import {
   FOLDED,
   OLD_ROWS,
@@ -88,6 +89,8 @@ function distinctOldHistory(): number {
   return new Set(handed.oldHistory).size;
 }
 
+const EASE_MS = 300;
+
 describe("what an old chat's list hands its timeline while a turn streams", () => {
   it("is one and the same old-history object, with the chat not folded", async () => {
     const rows = [...OLD_ROWS, proseRow(2, "", 300, true)];
@@ -130,6 +133,11 @@ describe("what an old chat's list hands its timeline while a turn streams", () =
     await settle();
     fireEvent.click(foldToggle());
     await settle();
+    // The old rows fade in for the ease's length; that is the one change
+    // the timeline is handed, so the stream is read after it.
+    await act(async () => {
+      await advanceLegendListTime(EASE_MS + 50);
+    });
     const afterOpening = handed.oldHistory.length;
 
     for (let chunk = 1; chunk <= 3; chunk += 1) {

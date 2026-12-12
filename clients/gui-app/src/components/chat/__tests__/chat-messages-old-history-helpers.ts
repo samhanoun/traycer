@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { stubElementAnimate } from "./element-animate-stub";
 import { QueryClient } from "@tanstack/react-query";
 import { createElement, type ReactElement } from "react";
 import type { ChatOldHistory } from "@traycer/protocol/host/epic/chat-records";
@@ -275,6 +276,7 @@ export function newReplyPillShown(): boolean {
 
 /** Before each case: the list's test clock and viewport, the stores a list reads, and the host's thread creation. */
 export function installOldHistoryEnvironment(): void {
+  restoreElementAnimate = stubElementAnimate();
   installLegendListTestClock();
   installLegendListViewportMetrics();
   useKeybindingStore.setState({ bindings: getDefaultBindings() });
@@ -285,8 +287,12 @@ export function installOldHistoryEnvironment(): void {
   });
 }
 
+let restoreElementAnimate: () => void = () => undefined;
+
 /** After each case. */
 export function cleanUpOldHistoryEnvironment(): void {
+  restoreElementAnimate();
+  restoreElementAnimate = () => undefined;
   coolAllEpics();
   resetNegotiatedManifests();
   // A saved reading position outlives its mount: the next case starts clean.
