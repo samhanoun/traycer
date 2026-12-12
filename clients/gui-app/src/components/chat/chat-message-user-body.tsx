@@ -121,7 +121,10 @@ import type {
 import { ChatMessageTimestamp } from "./chat-message-timestamp";
 import {
   isUnstoredLocalSend,
+  userRowStatus,
   userRowStatusLabel,
+  useStatusWaitingFor,
+  type UserRowStatus,
 } from "./user-row-status-label";
 import { useSentMessageSelection } from "./sent-message-selection";
 import {
@@ -301,7 +304,7 @@ export function UserMessageBody({
           agentMessage={message.agentMessage}
           agentSenderInfo={message.agentSenderInfo}
           sentAt={message.sentAt ?? message.createdAt}
-          status={userRowStatusLabel(message, actions)}
+          status={userRowStatusLabel(message, actions, null)}
         />
       </>
     );
@@ -730,6 +733,7 @@ function UserMessageDisplayView({
   const [expanded, setExpanded] = useState(false);
   const courierSkin = useCourierSkin();
   const quoteColor = useCourierBubbleQuoteColor();
+  const waitingFor = useStatusWaitingFor();
 
   useLayoutEffect(() => {
     const el = contentRef.current;
@@ -784,9 +788,11 @@ function UserMessageDisplayView({
   const resolveImageBytes = useSentImageBytesResolver();
   const [imageBytes] = useState(createSentImageBytes);
   useSentMessageSelection(contentRef, resolveImageBytes, imageBytes);
-  // The host has not accepted the message yet: drawn fainter in a bot's
-  // conversation, and it offers only to copy its text.
-  const sending = isUnstoredLocalSend(message);
+  // The host has stored no message for it yet: in a bot's conversation it
+  // offers only to copy its text, and it is drawn fainter until the host has
+  // it at all.
+  const unstored = isUnstoredLocalSend(message);
+  const status = userRowStatus(message, actions);
 
   return (
     <div
@@ -810,7 +816,7 @@ function UserMessageDisplayView({
         // 4.5:1 in every preset.
         tabIndex={courierSkin ? -1 : undefined}
         style={{ "--qc": quoteColor } as CSSProperties}
-        className={userBubbleFrameClass(courierSkin, sending)}
+        className={userBubbleFrameClass(courierSkin, status === "sending")}
       >
         <UserMessageBubble>
           <UserMessageAttachmentGallery
@@ -859,8 +865,9 @@ function UserMessageDisplayView({
       <UserMessageCourierLine
         messageId={message.id}
         at={message.sentAt ?? message.createdAt}
-        status={userRowStatusLabel(message, actions)}
-        sending={sending}
+        status={status}
+        statusLabel={userRowStatusLabel(message, actions, waitingFor)}
+        unstored={unstored}
         steered={message.steerBadge?.status === "steered"}
         copyText={copyText}
         structuredContent={message.structuredContent}
@@ -881,8 +888,8 @@ function UserMessageDisplayView({
 
 /**
  * The frame around the person's bubble. In a bot's conversation it narrows the
- * bubble and draws a reply's quote; a message the host has not accepted yet is
- * drawn fainter there until it is.
+ * bubble and draws a reply's quote; a message the host does not have yet is
+ * drawn fainter there until it does.
  */
 function userBubbleFrameClass(courierSkin: boolean, sending: boolean): string {
   if (!courierSkin) return "relative min-w-0 max-w-full";
@@ -926,8 +933,11 @@ interface UserMessageCourierInput {
   readonly messageId: string;
   readonly at: number;
   /** Its one status until the model has it, or `null` once it is a message. */
-  readonly status: string | null;
-  readonly sending: boolean;
+  readonly status: UserRowStatus | null;
+  /** What that status reads, `null` with it. */
+  readonly statusLabel: string | null;
+  /** The host has stored no message for it yet: it offers only copying. */
+  readonly unstored: boolean;
   /** Whether it was steered into the bot's running turn. */
   readonly steered: boolean;
   readonly copyText: string;
@@ -943,8 +953,8 @@ interface UserMessageCourierInput {
  * Deleting a message stays in the Detailed view, so a delete waiting there for
  * its confirm shows no Edit here. The person's own messages show no time; one
  * the model does not have yet shows its status there instead, as the
- * transcript's sender line does, and one the host has not accepted yet offers
- * only to copy its text.
+ * transcript's sender line does, and one the host has stored no message for
+ * yet offers only to copy its text.
  */
 function UserMessageCourierLine(props: UserMessageCourierInput): ReactNode {
   const courierSkin = useCourierSkin();
@@ -977,7 +987,7 @@ function CourierUserMessageLine(props: UserMessageCourierInput): ReactNode {
       )}
       <CourierBubbleLine
         side="person"
-        time={courierStatusMark(props.status)}
+        time={courierStatusMark(props.status, props.statusLabel)}
         actions={userMessageCourierLineActions(scope, props, more)}
         actionsShown={false}
       />
@@ -985,9 +995,16 @@ function CourierUserMessageLine(props: UserMessageCourierInput): ReactNode {
   );
 }
 
-/** Where a time would sit: the row's status, while it has one. */
-function courierStatusMark(status: string | null): CourierBubbleTime | null {
-  return status === null ? null : { label: `${status}…`, shown: true };
+/**
+ * Where a time would sit: the row's status, while it has one. A status that
+ * is still under way trails off; a message waiting for the bot is sent.
+ */
+function courierStatusMark(
+  status: UserRowStatus | null,
+  label: string | null,
+): CourierBubbleTime | null {
+  if (status === null || label === null) return null;
+  return { label: status === "waiting" ? label : `${label}…`, shown: true };
 }
 
 function userMessageCourierLineActions(
@@ -996,7 +1013,7 @@ function userMessageCourierLineActions(
   more: ReadonlyArray<CourierBubbleMoreEntry>,
 ): ReactNode {
   if (scope === null) return null;
-  if (props.sending) {
+  if (props.unstored) {
     return more.length > 0 ? <CourierBubbleMore entries={more} /> : null;
   }
   const actions = (

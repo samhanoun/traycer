@@ -157,7 +157,12 @@ function CourierBubbleLineContent(props: {
   return (
     <>
       {time === null ? null : (
-        <span className={cn("shrink-0", time.shown ? null : HOVER_REVEAL)}>
+        // The one part that gives way: a long status ("Sent · waiting for"
+        // a bot's name) ends in an ellipsis rather than pushing the actions
+        // off the line or wrapping to a second.
+        <span
+          className={cn("min-w-0 truncate", time.shown ? null : HOVER_REVEAL)}
+        >
           {time.label}
         </span>
       )}
