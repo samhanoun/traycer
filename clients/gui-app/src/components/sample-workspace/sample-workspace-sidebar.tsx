@@ -434,6 +434,7 @@ function SampleArtifactsBody(): ReactNode {
               selectionMode: false,
               // The first is the artifact open in the sample task.
               isActive: index === 0,
+              revealRowControls: false,
             })}
           >
             <ArtifactRowView
@@ -442,6 +443,7 @@ function SampleArtifactsBody(): ReactNode {
               hasChildren={false}
               expanded={false}
               onToggle={sampleNoop}
+              fingerChevron={false}
               selection={null}
               Icon={EPIC_NODE_ICONS.spec}
               artifactIconColorMode={artifactIconColorMode}
