@@ -1,5 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
+import type { JsonContent } from "@traycer/protocol/common/registry";
 import { appendBlocks } from "@/components/chat/quote/append-quote-to-draft";
+import { appendMentionToDraftContent } from "@/components/task-bots/message-bot-about-chat";
 import { openInSidePane } from "@/lib/bots-in-tasks";
 import {
   openInBotsPane,
@@ -94,6 +96,30 @@ export function openBotWithDraft(
       ]),
       null,
     );
+  openBotTab(taskId, bot, sessionHostId);
+}
+
+/**
+ * {@link openBotTab}, with `mention` added to the end of the bot's message box
+ * and the caret after it: what was typed there stays, and a draft that
+ * already ends with the same chip is left as it is. Nothing is sent.
+ */
+export function openBotWithMention(
+  taskId: string,
+  bot: TaskChatRow,
+  sessionHostId: string,
+  mention: JsonContent,
+): void {
+  if (bot.pendingMove) return;
+  const address = { epicId: taskId, chatId: bot.id };
+  const next = appendMentionToDraftContent(
+    readComposerDraftSnapshot(address).content,
+    mention,
+  );
+  // A null selection puts the caret at the end of the new content.
+  if (next !== null) {
+    useComposerDraftStore.getState().replaceDraft(address, next, null);
+  }
   openBotTab(taskId, bot, sessionHostId);
 }
 
