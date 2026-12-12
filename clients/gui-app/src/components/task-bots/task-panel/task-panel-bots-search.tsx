@@ -447,7 +447,7 @@ function ownLead(
 const KIND_LABEL: Readonly<Record<ChatTitleKind, string>> = {
   bot: "Bot",
   thread: "Thread",
-  agent: "Agent",
+  agent: "Worker",
   chat: "Chat",
 };
 
@@ -464,7 +464,7 @@ function ownKindLine(
     case "thread":
       return `Thread · ${displayTitle(subject.bot.title, "bot")}`;
     case "agent":
-      return `Agent · ${displayTitle(subject.bot.title, "bot")}`;
+      return `Worker · ${displayTitle(subject.bot.title, "bot")}`;
   }
 }
 
@@ -480,7 +480,7 @@ function ownKindLabel(
     case "thread":
       return `Thread of ${displayTitle(subject.bot.title, "bot")}`;
     case "agent":
-      return `Agent of ${displayTitle(subject.bot.title, "bot")}`;
+      return `Worker of ${displayTitle(subject.bot.title, "bot")}`;
   }
 }
 
