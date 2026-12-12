@@ -2597,15 +2597,28 @@ function ChatMessagesInner(props: ChatMessagesInnerProps) {
   // The fold arrives when the old conversation folds while the chat is open:
   // the person wrote again. It eases in then and only then, and a reader on
   // the rows it took is set down on it. A chat opened folded is still.
+  const followLatchRef = useRef<ChatTimelineFollowLatch | null>(null);
+  const [readerAnchorSource, setReaderAnchorSource] = useState<
+    ChatTimelineFollowLatch["readerAnchor"] | null
+  >(null);
+  const readerSnapshot = useSyncExternalStore(
+    readerAnchorSource?.subscribe ?? subscribeToNoReaderAnchor,
+    readerAnchorSource?.getSnapshot ?? noReaderAnchor,
+  );
+  const readerCapture =
+    visible && readerSnapshot?.detached ? readerSnapshot.capture : null;
   const oldHistoryState = oldHistory?.state ?? null;
   const [seenOldHistoryState, setSeenOldHistoryState] =
     useState(oldHistoryState);
   const [foldArrivals, setFoldArrivals] = useState(0);
   const [foldArrivalsEased, setFoldArrivalsEased] = useState(0);
+  // The arrival a reader at the end saw, whose rows close in front of them.
+  const [foldArrivalAtEnd, setFoldArrivalAtEnd] = useState(0);
   if (seenOldHistoryState !== oldHistoryState) {
     setSeenOldHistoryState(oldHistoryState);
     if (seenOldHistoryState === "unfolded" && oldHistoryState === "folded") {
       setFoldArrivals(foldArrivals + 1);
+      if (readerCapture === null) setFoldArrivalAtEnd(foldArrivals + 1);
     }
   }
   const foldEasingIn = foldArrivals !== foldArrivalsEased;
@@ -2616,10 +2629,14 @@ function ChatMessagesInner(props: ChatMessagesInnerProps) {
     }, OLD_HISTORY_FOLD_EASE_MS);
     return () => clearTimeout(eased);
   }, [foldArrivals, foldEasingIn]);
-  // The rows it takes close over in front of the reader as it arrives, unless
-  // motion is off: then they are gone at once.
+  // The rows it takes close into it as it arrives in front of a reader at the
+  // end, the person who just wrote: the list holds that reader at the end
+  // while the rows close. A reader scrolled up is held at the rows they read,
+  // which a closing block above would move, and with motion off the rows are
+  // gone at once.
   const motionEnabled = useMotionEnabled();
-  const oldHistoryClosing = foldEasingIn && motionEnabled;
+  const oldHistoryClosing =
+    foldEasingIn && motionEnabled && foldArrivalAtEnd === foldArrivals;
   // Whether a closed fold holds this row, so it is not on screen.
   const hiddenByFold = useCallback(
     (message: ChatMessageModel): boolean =>
@@ -2943,16 +2960,6 @@ function ChatMessagesInner(props: ChatMessagesInnerProps) {
   // writes from. Read here rather than via `getComputedStyle` so a change is
   // reactive: the height memory has to be told, and nothing else would.
   const uiFontSize = useSettingsStore((state) => state.uiFontSize);
-  const followLatchRef = useRef<ChatTimelineFollowLatch | null>(null);
-  const [readerAnchorSource, setReaderAnchorSource] = useState<
-    ChatTimelineFollowLatch["readerAnchor"] | null
-  >(null);
-  const readerSnapshot = useSyncExternalStore(
-    readerAnchorSource?.subscribe ?? subscribeToNoReaderAnchor,
-    readerAnchorSource?.getSnapshot ?? noReaderAnchor,
-  );
-  const readerCapture =
-    visible && readerSnapshot?.detached ? readerSnapshot.capture : null;
   const readerSession = useExistingChatSessionHandle(epicId, taskId, hostId);
   useLayoutEffect(
     () =>

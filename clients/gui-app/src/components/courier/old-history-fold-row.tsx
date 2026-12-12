@@ -102,7 +102,6 @@ function OldHistoryClosingRows(props: {
     if (node === null) return;
     const natural = node.scrollHeight;
     const start = Math.min(natural, window.innerHeight);
-    node.scrollTop = natural - start;
     const closing = node.animate(
       [
         { height: `${String(start)}px`, opacity: 1 },
@@ -114,6 +113,8 @@ function OldHistoryClosingRows(props: {
         fill: "forwards",
       },
     );
+    // Scrolled once the box stands at its start height, so it has room to.
+    node.scrollTop = natural - start;
     return () => {
       closing.cancel();
     };
