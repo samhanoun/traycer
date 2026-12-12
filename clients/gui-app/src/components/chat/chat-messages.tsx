@@ -2637,18 +2637,10 @@ function ChatMessagesInner(props: ChatMessagesInnerProps) {
   const motionEnabled = useMotionEnabled();
   const oldHistoryClosing =
     foldEasingIn && motionEnabled && foldArrivalAtEnd === foldArrivals;
-  // Opened by the person, the old rows fade in where they are drawn.
-  const [foldOpenings, setFoldOpenings] = useState(0);
-  const [foldOpeningsEased, setFoldOpeningsEased] = useState(0);
-  const oldRowsOpening = foldOpenings !== foldOpeningsEased;
-  useEffect(() => {
-    if (!oldRowsOpening) return;
-    const eased = setTimeout(() => {
-      setFoldOpeningsEased(foldOpenings);
-    }, OLD_HISTORY_FOLD_EASE_MS);
-    return () => clearTimeout(eased);
-  }, [foldOpenings, oldRowsOpening]);
-  const oldRowsEasingIn = oldRowsOpening && motionEnabled;
+  // When the person last pressed the fold: old rows drawn within the ease
+  // after it are the ones that press opened, and fade in where they are drawn.
+  // Read by each row as it mounts, so the press re-renders nothing else.
+  const foldPressedAtRef = useRef(Number.NEGATIVE_INFINITY);
   // Whether a closed fold holds this row, so it is not on screen.
   const hiddenByFold = useCallback(
     (message: ChatMessageModel): boolean =>
@@ -2738,13 +2730,15 @@ function ChatMessagesInner(props: ChatMessagesInnerProps) {
         return row.entry !== null && row.entry.createdAt < cut.before;
       },
       onToggleFold: () => {
-        if (!oldHistoryOpen) setFoldOpenings((openings) => openings + 1);
-        setOldHistoryOpen(!oldHistoryOpen);
+        foldPressedAtRef.current = performance.now();
+        setOldHistoryOpen((open) => !open);
       },
       foldEasingIn,
-      oldRowsEasingIn,
+      oldRowJustOpened: () =>
+        motionEnabled &&
+        performance.now() - foldPressedAtRef.current < OLD_HISTORY_FOLD_EASE_MS,
     };
-  }, [foldEasingIn, oldHistoryCutNow, oldHistoryOpen, oldRowsEasingIn]);
+  }, [foldEasingIn, motionEnabled, oldHistoryCutNow]);
 
   // Restore the persisted reading position once, on mount (tries
   // the tab-key entry first, then the durable chat-key entry - RESTORE-FIRST).

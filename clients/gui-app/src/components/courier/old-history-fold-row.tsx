@@ -29,6 +29,7 @@ export function OldHistoryFoldRow(props: {
 }): ReactNode {
   const motionEnabled = useMotionEnabled();
   const readingWidth = useReadingWidthStyle();
+  const count = messageCountLabel(props.messageCount);
   return (
     <div data-testid="old-history-fold" className="flex flex-col">
       {props.closing === null || !motionEnabled ? null : (
@@ -58,18 +59,19 @@ export function OldHistoryFoldRow(props: {
               <span aria-hidden className="h-px flex-1 bg-border/60" />
               <CollapsibleTrigger
                 variant="quiet"
+                aria-label={
+                  count === null
+                    ? "Earlier conversation"
+                    : `Earlier conversation, ${count}`
+                }
                 className="group/old-history flex min-w-0 shrink items-center text-ui-xs pointer-coarse:min-h-11"
               >
                 <History className="size-3.5 shrink-0" aria-hidden />
                 <span className="min-w-0 truncate">
                   Earlier conversation
-                  {props.messageCount === null ? null : (
+                  {count === null ? null : (
                     <span className="text-muted-foreground/80">
-                      <span aria-hidden> · </span>
-                      <span className="sr-only">, </span>
-                      {props.messageCount === 1
-                        ? "1 message"
-                        : `${String(props.messageCount)} messages`}
+                      {` · ${count}`}
                     </span>
                   )}
                 </span>
@@ -85,6 +87,11 @@ export function OldHistoryFoldRow(props: {
       </div>
     </div>
   );
+}
+
+function messageCountLabel(count: number | null): string | null {
+  if (count === null) return null;
+  return count === 1 ? "1 message" : `${String(count)} messages`;
 }
 
 /**
@@ -130,4 +137,29 @@ function OldHistoryClosingRows(props: {
       {props.children}
     </div>
   );
+}
+
+/**
+ * An old row's box, which fades in when it mounts because the person has just
+ * opened the fold onto it (`justOpened`, asked once as it mounts). A row the
+ * list draws later, as the reader scrolls, is simply there.
+ */
+export function OldHistoryRowFadeIn(props: {
+  readonly justOpened: () => boolean;
+  readonly children: ReactNode;
+}): ReactNode {
+  const ref = useRef<HTMLDivElement>(null);
+  const { justOpened } = props;
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (node === null || !justOpened()) return;
+    const fading = node.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: OLD_HISTORY_FOLD_EASE_MS,
+      easing: FOLD_EASE,
+    });
+    return () => {
+      fading.cancel();
+    };
+  }, [justOpened]);
+  return <div ref={ref}>{props.children}</div>;
 }
