@@ -981,7 +981,7 @@ describe("ChatTimeline follow-latch real-LegendList integration", () => {
     });
   });
 
-  it("keeps the room a person's line opens in, in a bot's conversation, while the Detailed view holds a delete for that message", async () => {
+  it("gives a person's row only the 8px gap below it, in a bot's conversation, while the Detailed view holds a delete for that message: the line keeps its own room under the bubble", async () => {
     setLegendListScrollContainerScrollHeightOverride(VIEWPORT_HEIGHT_PX);
     const waiting: ChatMessageUserActions = {
       type: "user",
@@ -1012,7 +1012,7 @@ describe("ChatTimeline follow-latch real-LegendList integration", () => {
     const row = document.querySelector<HTMLElement>(
       `[data-message-id="${messages[0].id}"][data-row-key]`,
     );
-    expect(row?.className).toContain("pb-6.5");
+    expect(row?.className).toMatch(/(^|\s)pb-2(\s|$)/);
     expect(screen.queryByLabelText("Confirm delete")).toBeNull();
     expect(screen.queryByLabelText("Edit")).toBeNull();
   });
