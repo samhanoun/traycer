@@ -80,7 +80,11 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 /** Noon, so a few minutes either way stay on one local day. */
 const START = Date.UTC(2026, 5, 10, 12, 0, 0);
 
-function toolSegment(id: string, at: number, extra: Partial<ToolSegment>): ToolSegment {
+function toolSegment(
+  id: string,
+  at: number,
+  extra: Partial<ToolSegment>,
+): ToolSegment {
   return {
     id,
     kind: "tool",
@@ -220,7 +224,11 @@ function conversation(): ChatMessage[] {
     personRow(9, at(9), "Person five: one more thing, is the changelog final?"),
     botRow(10, at(10), [bubble("reply-bubble", at(10), say("Reply"))]),
     personRow(11, at(11), "Person six: great."),
-    personRow(12, START + 2 * DAY_MS, "Person seven: back again two days later."),
+    personRow(
+      12,
+      START + 2 * DAY_MS,
+      "Person seven: back again two days later.",
+    ),
     botRow(13, START + 2 * DAY_MS + MINUTE_MS, [
       bubble("later-bubble", START + 2 * DAY_MS + MINUTE_MS, say("Later")),
     ]),

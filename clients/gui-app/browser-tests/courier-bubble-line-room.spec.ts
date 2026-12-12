@@ -1,4 +1,10 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 
 import { fixture, nextFrames } from "./support/fixtures.ts";
 
@@ -35,7 +41,8 @@ interface BubbleCase {
   readonly timeAtRest: boolean;
 }
 
-const ANY_BUBBLE = '[data-courier-bubble], [data-user-message-display] > [tabindex="-1"]';
+const ANY_BUBBLE =
+  '[data-courier-bubble], [data-user-message-display] > [tabindex="-1"]';
 
 /** A bot's bubble or a person's, found by its opening words. */
 function bubbleBox(page: Page, text: string): Locator {
@@ -98,7 +105,8 @@ const CASES: ReadonlyArray<BubbleCase> = [
   {
     name: "person's bubble, then a day label",
     text: "Person six:",
-    next: (page) => page.locator('[data-message-id="message-12"] > span').first(),
+    next: (page) =>
+      page.locator('[data-message-id="message-12"] > span').first(),
     timeAtRest: false,
   },
 ];
@@ -107,7 +115,9 @@ const ANSWERED_CASE = CASES[0];
 
 async function openFixture(page: Page): Promise<void> {
   await page.goto(fixture("courier-bubble-line-room"));
-  await page.waitForFunction(() => window.__courierBubbleLineRoom?.ready === true);
+  await page.waitForFunction(
+    () => window.__courierBubbleLineRoom?.ready === true,
+  );
   await expect(page.locator("[data-courier-bubble]").first()).toBeVisible();
   await nextFrames(page, 10);
 }
@@ -124,7 +134,8 @@ async function rowBoxes(page: Page): Promise<Record<string, string>> {
     const boxes: Record<string, string> = {};
     for (const row of document.querySelectorAll("[data-row-key]")) {
       const { top, height } = row.getBoundingClientRect();
-      boxes[row.getAttribute("data-row-key") ?? ""] = `${String(top)}+${String(height)}`;
+      boxes[row.getAttribute("data-row-key") ?? ""] =
+        `${String(top)}+${String(height)}`;
     }
     return boxes;
   });
@@ -144,7 +155,9 @@ async function subjectOf(page: Page, bubbleCase: BubbleCase): Promise<Subject> {
   const group = page
     .locator(".group\\/courier-bubble")
     .filter({ hasText: bubbleCase.text });
-  const bubble = group.locator('[data-courier-bubble], [tabindex="-1"]').first();
+  const bubble = group
+    .locator('[data-courier-bubble], [tabindex="-1"]')
+    .first();
   const next = bubbleCase.next(page);
   // The list opens at its end, where a narrow screen holds only the last rows.
   await expect
@@ -175,7 +188,6 @@ async function subjectOf(page: Page, bubbleCase: BubbleCase): Promise<Subject> {
   };
 }
 
-/** The actions have faded in: the line is what the reader sees. */
 /** The distance from the bubble's bottom edge to the next item's top. */
 async function roomUnder(subject: Subject): Promise<number> {
   const bubble = await boxOf(subject.bubble);
@@ -183,6 +195,7 @@ async function roomUnder(subject: Subject): Promise<number> {
   return next.top - bubble.bottom;
 }
 
+/** The actions have faded in: the line is what the reader sees. */
 async function expectActionsShown(actions: Locator): Promise<void> {
   await expect
     .poll(() => actions.evaluate((el) => getComputedStyle(el).opacity))
@@ -195,15 +208,24 @@ async function expectLineAboveNext(subject: Subject): Promise<void> {
   expect(line.bottom).toBeLessThanOrEqual(next.top + 0.01);
 }
 
-async function picture(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+async function picture(
+  page: Page,
+  testInfo: TestInfo,
+  name: string,
+): Promise<void> {
   const shot = testInfo.outputPath(`${name}.png`);
   await page.screenshot({ path: shot });
   await testInfo.attach(name, { path: shot, contentType: "image/png" });
 }
 
 async function setTheme(page: Page, mode: "light" | "dark"): Promise<void> {
-  await page.evaluate((next) => window.__courierBubbleLineRoom?.setTheme(next), mode);
-  await expect(page.locator("html")).toHaveClass(mode === "dark" ? /\bdark\b/ : /\blight\b/);
+  await page.evaluate(
+    (next) => window.__courierBubbleLineRoom?.setTheme(next),
+    mode,
+  );
+  await expect(page.locator("html")).toHaveClass(
+    mode === "dark" ? /\bdark\b/ : /\blight\b/,
+  );
   await nextFrames(page, 4);
 }
 
@@ -246,7 +268,9 @@ test.describe("desktop 1000x900", () => {
   });
 
   for (const mode of ["light", "dark"] as const) {
-    test(`${mode} theme: the line over the answered question's gap`, async ({ page }, testInfo) => {
+    test(`${mode} theme: the line over the answered question's gap`, async ({
+      page,
+    }, testInfo) => {
       await openFixture(page);
       await setTheme(page, mode);
       const subject = await subjectOf(page, ANSWERED_CASE);
