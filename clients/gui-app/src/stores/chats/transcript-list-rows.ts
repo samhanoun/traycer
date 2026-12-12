@@ -186,8 +186,9 @@ export type TranscriptListRow =
       readonly ordinal: null;
       readonly open: boolean;
       /**
-       * How many messages, the person's and the agent's, the old part holds;
-       * `null` while a row in it is not described yet.
+       * How many messages the old part holds as the reader would count them
+       * opening it: the person's messages and the agent's reply turns
+       * (`foldMessageCount`); `null` while a row in it is not described yet.
        */
       readonly messageCount: number | null;
       /**
@@ -1309,13 +1310,11 @@ function foldOldHistory(
   if (oldHistory === null) return rows;
   const { cut, open, closing } = oldHistory;
   let ordinalEnd = 0;
-  const placedRole = new Map<number, ChatMessageModel["role"]>();
   if (window !== null) {
     const placedCreatedAt = new Map<number, number>();
     for (const row of rows) {
       if (row.kind === "hydrated" && row.ordinal !== null) {
         placedCreatedAt.set(row.ordinal, row.model.createdAt);
-        placedRole.set(row.ordinal, row.model.role);
       }
     }
     ordinalEnd = oldHistoryOrdinalEnd({
@@ -1339,37 +1338,42 @@ function foldOldHistory(
     key: OLD_HISTORY_FOLD_KEY,
     ordinal: null,
     open,
-    messageCount: foldMessageCount(folded, window, ordinalEnd, placedRole),
+    messageCount: foldMessageCount(folded),
     closing: closing && !open ? folded.slice(-OLD_HISTORY_CLOSING_ROWS) : null,
   };
   return [fold, ...(open ? rows : rows.filter((row) => !inFold(row)))];
 }
 
 /**
- * The messages a fold holds: every ordinal it covers that is not a notice,
- * and the live rows it holds that have none yet. `null` when a covered ordinal
- * is described by nothing yet, since its role is not known.
+ * The messages a fold holds, as the reader would count them opening it: each
+ * message of the person's (or another agent's) and each reply turn of the
+ * agent's, however many rows that turn is drawn as. A setup card or a fork
+ * link (`system`) is not a message, nor is a reaction to one. Read off the
+ * rows the opened fold would draw, so a row a renderer withholds is not
+ * counted; `null` while a row in it is described by nothing yet.
  */
-function foldMessageCount(
-  folded: readonly TranscriptListRow[],
-  window: TranscriptWindow | null,
-  ordinalEnd: number,
-  placedRole: ReadonlyMap<number, ChatMessageModel["role"]>,
-): number | null {
+function foldMessageCount(folded: readonly TranscriptListRow[]): number | null {
   let count = 0;
-  if (window !== null) {
-    for (let ordinal = 0; ordinal < ordinalEnd; ordinal += 1) {
-      const role = placedRole.get(ordinal) ?? window.skeleton[ordinal]?.role;
-      if (role === undefined) return null;
-      if (role !== "system") count += 1;
-    }
-  }
-  const live = new Set<string>();
+  // A turn's rows share its anchor, so the next agent row with the same one
+  // is the same turn.
+  let turnAnchor: number | null = null;
   for (const row of folded) {
-    if (row.kind !== "hydrated" || row.ordinal !== null) continue;
-    if (row.model.role !== "system") live.add(row.model.id);
+    if (row.kind === "fold") continue;
+    if (row.kind === "placeholder" && row.entry === null) return null;
+    const role = row.kind === "hydrated" ? row.model.role : row.entry?.role;
+    const anchor =
+      row.kind === "hydrated" ? row.model.createdAt : row.entry?.createdAt;
+    if (role === "assistant") {
+      if (anchor !== turnAnchor) count += 1;
+      turnAnchor = anchor ?? null;
+      continue;
+    }
+    turnAnchor = null;
+    const reaction =
+      row.kind === "placeholder" && row.entry?.personReaction === true;
+    if (role === "user" && !reaction) count += 1;
   }
-  return count + live.size;
+  return count;
 }
 
 function unfoldedTranscriptListRows(
