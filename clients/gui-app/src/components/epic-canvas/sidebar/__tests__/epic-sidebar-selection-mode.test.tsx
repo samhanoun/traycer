@@ -1968,9 +1968,9 @@ describe("epic sidebar selection mode", () => {
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
     const startSelectionButton = screen.getByRole("menuitem", {
-      name: "Select agents",
+      name: "Select workers",
     });
-    expect(startSelectionButton.textContent).toBe("Select agents");
+    expect(startSelectionButton.textContent).toBe("Select workers");
     expect(screen.queryByTestId("epic-sidebar-select-chat-root")).toBeNull();
 
     fireEvent.click(startSelectionButton);
@@ -2035,7 +2035,7 @@ describe("epic sidebar selection mode", () => {
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-delete-selected-chats"));
     fireEvent.click(screen.getByTestId("confirm-action"));
@@ -2072,7 +2072,7 @@ describe("epic sidebar selection mode", () => {
 
     try {
       render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
-      fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
       fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
       fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-child"));
       fireEvent.click(screen.getByTestId("epic-sidebar-delete-selected-chats"));
@@ -2121,7 +2121,7 @@ describe("epic sidebar selection mode", () => {
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-child"));
     fireEvent.click(screen.getByTestId("epic-sidebar-delete-selected-chats"));
@@ -2159,7 +2159,7 @@ describe("epic sidebar selection mode", () => {
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-delete-selected-chats"));
     fireEvent.click(screen.getByTestId("confirm-action"));
@@ -2179,7 +2179,7 @@ describe("epic sidebar selection mode", () => {
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-archive-selected-chats"));
 
@@ -2240,7 +2240,7 @@ describe("epic sidebar selection mode", () => {
 
     const view = render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
     fireEvent.click(screen.getByTestId("epic-sidebar-archive-selected-chats"));
 
@@ -2276,7 +2276,7 @@ describe("epic sidebar selection mode", () => {
 
     const view = render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
     fireEvent.click(screen.getByTestId("epic-sidebar-archive-selected-chats"));
     view.rerender(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
@@ -2326,7 +2326,7 @@ describe("epic sidebar selection mode", () => {
 
     const view = render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
     fireEvent.click(screen.getByTestId("epic-sidebar-archive-selected-chats"));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-child"));
@@ -2363,7 +2363,7 @@ describe("epic sidebar selection mode", () => {
 
     const view = render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
     fireEvent.click(screen.getByTestId("epic-sidebar-archive-selected-chats"));
 
@@ -2417,7 +2417,7 @@ describe("epic sidebar selection mode", () => {
 
     const view = render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
     fireEvent.click(screen.getByTestId("epic-sidebar-archive-selected-chats"));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-child"));
@@ -2482,7 +2482,7 @@ describe("epic sidebar selection mode", () => {
 
     const view = render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-archive-selected-chats"));
     expect(
@@ -2539,7 +2539,7 @@ describe("epic sidebar selection mode", () => {
 
     const view = render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-archive-selected-chats"));
     expect(
@@ -2571,7 +2571,7 @@ describe("epic sidebar selection mode", () => {
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
 
     expect(
@@ -2585,7 +2585,7 @@ describe("epic sidebar selection mode", () => {
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
 
     expect(
@@ -2602,7 +2602,7 @@ describe("epic sidebar selection mode", () => {
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
 
     expect(screen.queryByTestId("epic-sidebar-select-chat-child")).toBeNull();
@@ -2618,7 +2618,7 @@ describe("epic sidebar selection mode", () => {
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
 
     // Nothing selected yet: the button offers "Select all".
     expect(screen.queryByRole("button", { name: "Deselect all" })).toBeNull();
@@ -2650,7 +2650,7 @@ describe("epic sidebar selection mode", () => {
   it("keeps checkbox focus across Tab onto a never-touched selection row", async () => {
     seedChatTree();
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
 
     const user = userEvent.setup();
     screen.getByTestId("epic-sidebar-select-chat-root").focus();
@@ -2679,7 +2679,7 @@ describe("epic sidebar selection mode", () => {
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
     const section = screen.getByTestId("epic-left-panel-section-chats");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
 
     const selectionHeader = section.querySelector(
       '[data-panel-header-mode="selection"]',
@@ -2694,7 +2694,7 @@ describe("epic sidebar selection mode", () => {
     expect(
       section.querySelector('[data-panel-header-mode="selection"]'),
     ).toBeNull();
-    expect(screen.getByText("Agents")).not.toBeNull();
+    expect(screen.getByText("Workers")).not.toBeNull();
   });
 
   it("keeps artifact header actions in stable create, more, filter order", () => {
@@ -2743,14 +2743,14 @@ describe("epic sidebar selection mode", () => {
     expect(screen.getByTestId("epic-sidebar")).not.toBeNull();
   });
 
-  it("names the primary panel Agents and offers an interface choice when empty", () => {
+  it("names the primary panel Workers and offers an interface choice when empty", () => {
     testState.activePanelId = "chats";
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    expect(screen.getByText("Agents")).not.toBeNull();
+    expect(screen.getByText("Workers")).not.toBeNull();
     expect(screen.getByTestId("epic-chat-sidebar-empty")).not.toBeNull();
-    expect(screen.getByText("No agents yet.")).not.toBeNull();
+    expect(screen.getByText("No workers yet.")).not.toBeNull();
     expect(
       screen.getByText("Add an agent to start a conversation."),
     ).not.toBeNull();
@@ -2778,7 +2778,7 @@ describe("epic sidebar selection mode", () => {
     expect(screen.queryByTestId("epic-sidebar-item-agent-root")).toBeNull();
     expect(screen.getByTestId("epic-chat-sidebar-filter-empty")).toBeTruthy();
     expect(
-      screen.getByText("The Ownership filter is hiding the other agents."),
+      screen.getByText("The Ownership filter is hiding the other workers."),
     ).toBeTruthy();
   });
 
@@ -2815,7 +2815,7 @@ describe("epic sidebar selection mode", () => {
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
     expect(
-      screen.queryByRole("menuitem", { name: "Select agents" }),
+      screen.queryByRole("menuitem", { name: "Select workers" }),
     ).toBeNull();
     expect(screen.queryByTestId("epic-sidebar-select-chat-root")).toBeNull();
   });
@@ -3096,11 +3096,11 @@ describe("epic sidebar selection mode", () => {
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
     expect(
-      screen.getByRole("button", { name: "More agent actions" }),
+      screen.getByRole("button", { name: "More worker actions" }),
     ).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Collapse all" })).toBeTruthy();
     expect(
-      screen.queryByRole("menuitem", { name: "Search agents" }),
+      screen.queryByRole("menuitem", { name: "Search workers" }),
     ).toBeNull();
   });
 
@@ -3157,10 +3157,10 @@ describe("epic sidebar selection mode", () => {
 
       render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-      await selectOverflowEntry("More agent actions", "Search agents");
+      await selectOverflowEntry("More worker actions", "Search workers");
 
       expect(document.activeElement).toBe(
-        screen.getByRole("textbox", { name: "Search agents" }),
+        screen.getByRole("textbox", { name: "Search workers" }),
       );
     });
 
@@ -3770,10 +3770,10 @@ describe("epic sidebar selection mode", () => {
 
     const view = render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-delete-selected-chats"));
-    expect(screen.getByText("Delete 3 selected agents?")).toBeTruthy();
+    expect(screen.getByText("Delete 3 selected workers?")).toBeTruthy();
     vanishRecord("agent-root");
     view.rerender(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
     fireEvent.click(screen.getByTestId("confirm-action"));
@@ -3782,7 +3782,7 @@ describe("epic sidebar selection mode", () => {
       expect(toastError).toHaveBeenCalledTimes(1);
     });
     expect(toastError.mock.calls[0]?.[0]).toBe(
-      "Couldn't confirm all 3 selected agents were deleted. Check them and delete any that weren't. You don't have permission to do that.",
+      "Couldn't confirm all 3 selected workers were deleted. Check them and delete any that weren't. You don't have permission to do that.",
     );
     expect(testState.deleteChatMutateAsync).not.toHaveBeenCalledWith(
       expect.objectContaining({ chatId: "agent-root" }),
@@ -3801,7 +3801,7 @@ describe("epic sidebar selection mode", () => {
 
     const view = render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-delete-selected-chats"));
     vanishRecord("agent-root");
@@ -3974,7 +3974,7 @@ describe("epic sidebar selection mode", () => {
   /** Enter select mode, check `ids`, open the delete dialog. */
   function openChatDeleteDialog(ids: readonly string[]): void {
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     for (const id of ids) {
       fireEvent.click(screen.getByTestId(`epic-sidebar-select-${id}`));
     }
@@ -4901,7 +4901,7 @@ describe("status survives selection mode and rename", () => {
       screen.getByTestId("chat-descendant-status-failure-chat-child"),
     ).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
 
     // Both signals survive the switch to the selection-mode <label> row, which
     // grows a checkbox between the chevron and the leading icon.
@@ -5209,7 +5209,7 @@ describe("sidebar leading identity icon", () => {
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
     expectChatGlyphWithoutHarness("chat-root");
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     expectChatGlyphWithoutHarness("chat-root");
 
     cleanup();
@@ -5459,7 +5459,7 @@ describe("chat row archive", () => {
 
   // --- B3: archive visibility modes ---------------------------------------
 
-  it('hides archived rows by default and reveals them dimmed in "All agents" (B3)', () => {
+  it('hides archived rows by default and reveals them dimmed in "All workers" (B3)', () => {
     seedArchiveSubtree();
     testState.archivedIds = ["chat-root"];
 
@@ -5607,7 +5607,7 @@ describe("chat row archive", () => {
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
     expect(screen.getByTestId("epic-sidebar-archive-chat-root")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     expect(screen.queryByTestId("epic-sidebar-archive-chat-root")).toBeNull();
 
     // Leave selection mode via deselect all is still selection mode; re-render
@@ -5789,7 +5789,7 @@ describe("chat row archive", () => {
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
     expect(leadingStatusKinds("chat-child")).toEqual(["activity"]);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     expect(leadingStatusKinds("chat-child")).toEqual(["activity"]);
 
     cleanup();
@@ -6093,7 +6093,7 @@ describe("chat row archive", () => {
       expect(leadingStatusKinds("chat-child")).toEqual(["failure"]);
     });
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
     const rootSelection = screen.getByTestId("epic-sidebar-select-chat-root");
     expect(rootSelection.matches(":checked")).toBe(true);
@@ -6695,7 +6695,7 @@ describe("chat row archive", () => {
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
     fireEvent.click(screen.getByTestId("epic-sidebar-delete-selected-chats"));
     fireEvent.click(screen.getByTestId("confirm-action"));
@@ -6723,7 +6723,7 @@ describe("chat row archive", () => {
 
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByTestId("epic-sidebar-select-chat-root"));
     fireEvent.click(screen.getByTestId("epic-sidebar-delete-selected-chats"));
     fireEvent.click(screen.getByTestId("confirm-action"));
@@ -6745,13 +6745,13 @@ describe("chat row archive", () => {
     render(<EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />);
 
     expect(screen.getByTestId("epic-chat-sidebar-archived-empty")).toBeTruthy();
-    expect(screen.getByText("Every agent here is archived.")).toBeTruthy();
+    expect(screen.getByText("Every worker here is archived.")).toBeTruthy();
     expect(
-      screen.getByText('Choose "Archived only" or "All agents" under Show.'),
+      screen.getByText('Choose "Archived only" or "All workers" under Show.'),
     ).toBeTruthy();
     // Must not falsely claim the interface filter emptied the panel.
     expect(screen.queryByText("No agents use this interface.")).toBeNull();
-    expect(screen.queryByText("No agents yet.")).toBeNull();
+    expect(screen.queryByText("No workers yet.")).toBeNull();
   });
 
   it("shows a distinct empty state when archived-only has no matches", () => {
@@ -6762,10 +6762,10 @@ describe("chat row archive", () => {
 
     expect(screen.getByTestId("epic-chat-sidebar-archived-empty")).toBeTruthy();
     expect(
-      screen.getByText("No archived agents match this view."),
+      screen.getByText("No archived workers match this view."),
     ).toBeTruthy();
     expect(
-      screen.getByText('Choose "Unarchived only" or "All agents" under Show.'),
+      screen.getByText('Choose "Unarchived only" or "All workers" under Show.'),
     ).toBeTruthy();
   });
 
@@ -7102,7 +7102,7 @@ describe("chat row archive", () => {
     const entry = dropdownItem("archive-item-chat-child");
     expect(isMenuItemUnavailable(entry)).toBe(true);
     expect(tooltipTextIn(entry)).toBe(
-      "Can't archive while this agent has background items running. Stopping the agent won't clear them — wait for them to finish, or stop them in its conversation.",
+      "Can't archive while this worker has background items running. Stopping the worker won't clear them — wait for them to finish, or stop them in its conversation.",
     );
     expect(screen.queryByTestId("epic-sidebar-archive-chat-child")).toBeNull();
   });
@@ -7190,7 +7190,7 @@ describe("bulk chat selection where a row's computer cannot take the write", () 
         <EpicLeftPanelHost epicId={EPIC_ID} tabId={TAB_ID} />
       </EpicSessionContext.Provider>,
     );
-    fireEvent.click(screen.getByRole("menuitem", { name: "Select agents" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select workers" }));
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
   }
 
