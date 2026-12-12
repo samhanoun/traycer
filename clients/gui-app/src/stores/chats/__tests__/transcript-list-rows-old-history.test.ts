@@ -28,12 +28,35 @@ function at(id: string, createdAt: number): ChatMessage {
   return { ...model(id), createdAt };
 }
 
-function entry(rowId: string, createdAt: number): RowSkeletonEntry {
-  return { ...skeletonEntry(rowId), createdAt };
+function entry(
+  rowId: string,
+  createdAt: number,
+  extra: Partial<RowSkeletonEntry> = {},
+): RowSkeletonEntry {
+  return { ...skeletonEntry(rowId), createdAt, ...extra };
 }
 
-function folded(open: boolean): OldHistoryFold {
-  return { cut: { kind: "fold", before: CUT }, open };
+function said(
+  id: string,
+  role: ChatMessage["role"],
+  createdAt: number,
+): ChatMessage {
+  return { ...at(id, createdAt), role };
+}
+
+function foldOf(rows: readonly TranscriptListRow[]) {
+  const fold = rows[0];
+  if (fold?.kind !== "fold") throw new Error("expected the fold first");
+  return fold;
+}
+
+function closingKeys(rows: readonly TranscriptListRow[]): string[] | null {
+  const { closing } = foldOf(rows);
+  return closing === null ? null : closing.map((row) => row.key);
+}
+
+function folded(open: boolean, closing = false): OldHistoryFold {
+  return { cut: { kind: "fold", before: CUT }, open, closing };
 }
 
 /** `H:<key>` for a row, `P:<ordinal>` for a placeholder, `fold:<open|closed>`. */
@@ -309,5 +332,164 @@ describe("transcriptListRows with an old chat's fold on the legacy line", () => 
     });
 
     expect(shape(rows)).toEqual(["H:new-1"]);
+  });
+});
+
+describe("the fold's message count", () => {
+  function count(rendered: readonly ChatMessage[]): number | null {
+    return foldOf(
+      transcriptListRows({
+        splitLongTurns: true,
+        window: null,
+        rendered: [...rendered, at("new-1", 600)],
+        oldHistory: folded(false),
+      }),
+    ).messageCount;
+  }
+
+  it("counts each of the person's messages and each agent turn once", () => {
+    expect(
+      count([
+        said("u1", "user", 100),
+        said("a1", "assistant", 110),
+        said("u2", "user", 120),
+        said("a2", "assistant", 130),
+      ]),
+    ).toBe(4);
+  });
+
+  it("counts rows that share one anchor as a single turn", () => {
+    expect(
+      count([
+        said("u1", "user", 100),
+        said("a1-part-1", "assistant", 110),
+        said("a1-part-2", "assistant", 110),
+      ]),
+    ).toBe(2);
+  });
+
+  it("counts consecutive turns with different anchors twice", () => {
+    expect(
+      count([said("a1", "assistant", 110), said("a2", "assistant", 120)]),
+    ).toBe(2);
+  });
+
+  it("ends a turn at a person's message, so the same anchor after it is a new turn", () => {
+    expect(
+      count([
+        said("a1", "assistant", 110),
+        said("u1", "user", 115),
+        said("a1-again", "assistant", 110),
+      ]),
+    ).toBe(3);
+  });
+
+  it("leaves out system rows", () => {
+    expect(
+      count([said("s1", "system", 90), said("u1", "user", 100)]),
+    ).toBe(1);
+  });
+
+  it("counts 40 messages and 40 replies as 80", () => {
+    const old = Array.from({ length: 80 }, (_, index) =>
+      said(
+        `old-${String(index)}`,
+        index % 2 === 0 ? "user" : "assistant",
+        100 + index,
+      ),
+    );
+    expect(count(old)).toBe(80);
+  });
+
+  it("counts placeholders by their described role, leaving out a reaction to a message", () => {
+    const window = windowOf({
+      rowCount: 6,
+      spans: [span(5, ["r-5"])],
+      skeleton: [
+        entry("r-0", 100, { role: "user" }),
+        entry("r-1", 110, { role: "assistant" }),
+        entry("r-2", 110, { role: "assistant" }),
+        entry("r-3", 120, { role: "user", personReaction: true }),
+        entry("r-4", 130, { role: "system" }),
+        entry("r-5", 600),
+      ],
+      skeletonComplete: true,
+      invalidated: false,
+    });
+
+    const rows = transcriptListRows({
+      splitLongTurns: true,
+      window,
+      rendered: [at("r-5", 600)],
+      oldHistory: folded(false),
+    });
+
+    expect(foldOf(rows).messageCount).toBe(2);
+  });
+
+  it("is null while a placeholder in the fold is described by nothing yet", () => {
+    const window = windowOf({
+      rowCount: 4,
+      spans: [span(0, ["r-0"]), span(3, ["r-3"])],
+      skeleton: [
+        entry("r-0", 100, { role: "user" }),
+        undefined,
+        entry("r-2", 300),
+        entry("r-3", 600),
+      ],
+      skeletonComplete: false,
+      invalidated: false,
+    });
+
+    const rows = transcriptListRows({
+      splitLongTurns: true,
+      window,
+      rendered: [said("r-0", "user", 100), at("r-3", 600)],
+      oldHistory: folded(false),
+    });
+
+    expect(foldOf(rows).messageCount).toBeNull();
+  });
+});
+
+describe("the fold's closing rows", () => {
+  const old = Array.from({ length: 35 }, (_, index) =>
+    at(`old-${String(index)}`, 100 + index),
+  );
+  const rendered = [...old, at("new-1", 600)];
+
+  function listed(open: boolean, closing: boolean) {
+    return transcriptListRows({
+      splitLongTurns: true,
+      window: null,
+      rendered,
+      oldHistory: folded(open, closing),
+    });
+  }
+
+  it("are none while the fold is not closing", () => {
+    expect(closingKeys(listed(false, false))).toBeNull();
+  });
+
+  it("are none once the fold is open, even if it was closing", () => {
+    expect(closingKeys(listed(true, true))).toBeNull();
+  });
+
+  it("are the last 30 folded rows in list order", () => {
+    const keys = closingKeys(listed(false, true));
+    expect(keys).toEqual(
+      old.slice(-30).map((message) => `old-${message.id.slice(4)}`),
+    );
+  });
+
+  it("are all the folded rows when there are fewer than 30", () => {
+    const rows = transcriptListRows({
+      splitLongTurns: true,
+      window: null,
+      rendered: [at("old-a", 100), at("old-b", 110), at("new-1", 600)],
+      oldHistory: folded(false, true),
+    });
+
+    expect(closingKeys(rows)).toEqual(["old-a", "old-b"]);
   });
 });
