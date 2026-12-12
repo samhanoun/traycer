@@ -74,6 +74,20 @@ async function foldHasSettled(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Waits out every animation in the list: the fold's ease and the fade of the
+ * old rows a press opens. Settled, not resolved, for the reason above.
+ */
+async function listHasSettled(page: Page): Promise<void> {
+  await page.locator(SCROLLER).evaluate(async (element) => {
+    await Promise.allSettled(
+      element
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    );
+  });
+}
+
 function oldAnswer(page: Page) {
   return page.getByText(/^Old answer \d+, written before/u);
 }
@@ -144,6 +158,7 @@ test("pressing the fold opens the old answers and pressing it again closes them"
 
   // The reader stays at the bottom through the opening, so the fold is far
   // above: bring the top of the list back before pressing it.
+  await listHasSettled(page);
   await page.evaluate((selector) => {
     const node = document.querySelector(selector);
     if (node instanceof HTMLElement) node.scrollTop = 0;
@@ -743,7 +758,8 @@ for (const [label, viewport] of [
 
       await expect(
         page.getByRole("button", {
-          name: "Earlier conversation, 80 messages",
+          // Chrome puts a space before the comma the sr-only span carries.
+          name: /^Earlier conversation\s*,\s*80 messages$/u,
         }),
       ).toBeVisible();
     });
@@ -757,6 +773,7 @@ test.describe("the old rows closing into the divider", () => {
     }) => {
       await holdTheEaseTimer(page);
       await openFixture(page, after);
+      await waitForListAtRest(page);
 
       await foldAndPause(page);
 
@@ -910,11 +927,11 @@ test.describe("opening and closing the fold by its button", () => {
 
     await page.keyboard.press("Enter");
     await expect(oldAnswer(page).first()).toBeVisible();
-    await foldHasSettled(page);
+    await listHasSettled(page);
     await waitForListAtRest(page);
     await page.keyboard.press("Enter");
     await expect(oldAnswer(page)).toHaveCount(0);
-    await foldHasSettled(page);
+    await listHasSettled(page);
     await waitForListAtRest(page);
 
     expect(
