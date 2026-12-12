@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { use, useEffect, useRef, type KeyboardEvent } from "react";
 import { ChevronUp } from "lucide-react";
 import { AgentStopButton } from "@/components/chat/agent-stop-button";
 import { AgentSpinningDots } from "@/components/ui/agent-spinning-dots";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import type { AgentRow } from "@/hooks/agent/use-agent-stop-controls";
 import { useEpicAgentActivity } from "@/stores/agent-activity-store";
 import { openTaskChat } from "@/components/task-bots/task-panel/task-panel-open";
+import { MobileTileOpenTargetContext } from "@/lib/canvas/tile-open/mobile-tile-open-target-context";
 import {
   setWorkingAgentsOpen,
   useWorkingAgentsOpen,
@@ -30,6 +31,7 @@ export function CourierWorkingLine(props: {
 }) {
   const { epicId, chatId, agents } = props;
   const open = useWorkingAgentsOpen(chatId);
+  const mobileTarget = use(MobileTileOpenTargetContext);
   const { doing } = useEpicAgentActivity(epicId);
   const lineRef = useRef<HTMLButtonElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -52,7 +54,7 @@ export function CourierWorkingLine(props: {
   }, [chatId, listShown]);
   const onOpenAgent = (agent: AgentRow): void => {
     setWorkingAgentsOpen(chatId, false);
-    openTaskChat(epicId, agent.id);
+    openTaskChat(epicId, agent.id, mobileTarget);
   };
   const onLineKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     if (event.key !== "Escape" || !open) return;
