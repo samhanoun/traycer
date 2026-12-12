@@ -72,6 +72,8 @@ describe("an old chat with nothing sent since", () => {
   });
 });
 
+const EASE_MS = 300;
+
 describe("an old chat once the person writes again", () => {
   it("replaces the old rows with one fold, without remounting the list", async () => {
     const view = mount(scene(UNFOLDED, TRANSCRIPT));
@@ -89,6 +91,15 @@ describe("an old chat once the person writes again", () => {
     expect(screen.getByTestId("old-history-fold").textContent).toContain(
       "Earlier conversation",
     );
+    // For the length of the ease the old rows close into the fold, out of
+    // reach of a reader and of a screen reader; then they are gone.
+    const closing = document.querySelector("[data-old-history-closing]");
+    expect(closing?.getAttribute("aria-hidden")).toBe("true");
+    expect(closing?.textContent).toContain("Old answer prose");
+    await act(async () => {
+      await advanceLegendListTime(EASE_MS + 50);
+    });
+    expect(document.querySelector("[data-old-history-closing]")).toBeNull();
     expect(screen.queryByText("Old answer prose")).toBeNull();
     expect(screen.queryByText("Old question")).toBeNull();
     expect(screen.queryByText("New bubble reply")).not.toBeNull();

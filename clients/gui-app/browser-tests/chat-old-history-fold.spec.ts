@@ -127,6 +127,8 @@ test("once its host records the cut, the old conversation folds into one block a
 });
 
 test("the fold eases in rather than appearing at once", async ({ page }) => {
+  // The ease ends on a real timer; held, the box is read while it still eases.
+  await holdTheEaseTimer(page);
   await openFixture(page, 0);
 
   await setOldHistory(page, "folded");

@@ -21,7 +21,10 @@ import { act, render, screen, within } from "@testing-library/react";
 import type { ChatOldHistory } from "@traycer/protocol/host/epic/chat-records";
 import { setCourierDetailedView } from "@/stores/courier/courier-detailed-view-store";
 import { stubElementAnimate } from "@/components/chat/__tests__/element-animate-stub";
-import { settleLegendList } from "@/components/chat/__tests__/legend-list-test-environment";
+import {
+  advanceLegendListTime,
+  settleLegendList,
+} from "@/components/chat/__tests__/legend-list-test-environment";
 import {
   CHAT_ARTIFACT,
   chatHarness,
@@ -170,7 +173,11 @@ describe("her message sent while an old turn is still running", () => {
     await settleLegendList();
 
     const fold = await screen.findByTestId("old-history-fold");
-    // The old turn's rows are behind the fold; hers is below it, not in it.
+    // The old turn's rows are behind the fold once it has eased in; hers is
+    // below it, not in it.
+    await act(async () => {
+      await advanceLegendListTime(350);
+    });
     expect(screen.queryByText("Host chat content")).toBeNull();
     const row = document.querySelector(`[data-message-id="${HER_MESSAGE_ID}"]`);
     if (row === null) throw new Error("expected her waiting row");

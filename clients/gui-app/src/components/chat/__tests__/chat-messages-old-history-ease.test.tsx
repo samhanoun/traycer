@@ -25,9 +25,13 @@ afterEach(() => {
 
 /** Whether the fold block carries the classes that ease it in. */
 function foldEases(): boolean {
-  return screen
-    .getByTestId("old-history-fold")
-    .className.includes("transition-[grid-template-rows,opacity]");
+  return (
+    screen
+      .getByTestId("old-history-fold")
+      .lastElementChild?.className.includes(
+        "transition-[grid-template-rows,opacity]",
+      ) === true
+  );
 }
 
 const EASE_MS = 300;
