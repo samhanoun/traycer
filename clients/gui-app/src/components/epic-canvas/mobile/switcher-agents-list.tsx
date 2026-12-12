@@ -86,9 +86,9 @@ export function SwitcherAgentsList(props: SwitcherListProps) {
             <SwitcherSearchField
               value={searchQuery}
               onValueChange={setSearchQuery}
-              placeholder="Search agents…"
-              label="Search agents"
-              clearLabel="Clear agent search"
+              placeholder="Search workers…"
+              label="Search workers"
+              clearLabel="Clear worker search"
               testIdPrefix="switcher-agents-search"
             />
           }
