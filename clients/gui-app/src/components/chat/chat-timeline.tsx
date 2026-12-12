@@ -184,6 +184,8 @@ export interface ChatTimelineOldHistory {
   readonly onToggleFold: () => void;
   /** Whether the fold has just arrived, and eases in if it mounts now. */
   readonly foldEasingIn: boolean;
+  /** Whether the person has just opened the fold: old rows drawn now fade in. */
+  readonly oldRowsEasingIn: boolean;
 }
 
 export interface ChatTimelineProps {
@@ -636,7 +638,14 @@ export const ChatTimeline = memo(function ChatTimeline({
         return (
           <CourierSkinContext value={false}>
             <CourierThreadContext value={null}>
-              {renderTranscriptRow(item, leading)}
+              <div
+                className={cn(
+                  oldHistory.oldRowsEasingIn &&
+                    "transition-opacity duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] starting:opacity-0",
+                )}
+              >
+                {renderTranscriptRow(item, leading)}
+              </div>
             </CourierThreadContext>
           </CourierSkinContext>
         );

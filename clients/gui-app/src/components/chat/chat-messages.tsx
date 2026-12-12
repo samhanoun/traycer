@@ -2637,6 +2637,18 @@ function ChatMessagesInner(props: ChatMessagesInnerProps) {
   const motionEnabled = useMotionEnabled();
   const oldHistoryClosing =
     foldEasingIn && motionEnabled && foldArrivalAtEnd === foldArrivals;
+  // Opened by the person, the old rows fade in where they are drawn.
+  const [foldOpenings, setFoldOpenings] = useState(0);
+  const [foldOpeningsEased, setFoldOpeningsEased] = useState(0);
+  const oldRowsOpening = foldOpenings !== foldOpeningsEased;
+  useEffect(() => {
+    if (!oldRowsOpening) return;
+    const eased = setTimeout(() => {
+      setFoldOpeningsEased(foldOpenings);
+    }, OLD_HISTORY_FOLD_EASE_MS);
+    return () => clearTimeout(eased);
+  }, [foldOpenings, oldRowsOpening]);
+  const oldRowsEasingIn = oldRowsOpening && motionEnabled;
   // Whether a closed fold holds this row, so it is not on screen.
   const hiddenByFold = useCallback(
     (message: ChatMessageModel): boolean =>
@@ -2726,11 +2738,13 @@ function ChatMessagesInner(props: ChatMessagesInnerProps) {
         return row.entry !== null && row.entry.createdAt < cut.before;
       },
       onToggleFold: () => {
-        setOldHistoryOpen((open) => !open);
+        if (!oldHistoryOpen) setFoldOpenings((openings) => openings + 1);
+        setOldHistoryOpen(!oldHistoryOpen);
       },
       foldEasingIn,
+      oldRowsEasingIn,
     };
-  }, [foldEasingIn, oldHistoryCutNow]);
+  }, [foldEasingIn, oldHistoryCutNow, oldHistoryOpen, oldRowsEasingIn]);
 
   // Restore the persisted reading position once, on mount (tries
   // the tab-key entry first, then the durable chat-key entry - RESTORE-FIRST).
