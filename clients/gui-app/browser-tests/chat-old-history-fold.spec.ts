@@ -766,8 +766,8 @@ for (const [label, viewport] of [
 
       await expect(
         page.getByRole("button", {
-          // Chrome puts a space before the comma the sr-only span carries.
-          name: /^Earlier conversation\s*,\s*80 messages$/u,
+          name: "Earlier conversation, 80 messages",
+          exact: true,
         }),
       ).toBeVisible();
     });
@@ -829,7 +829,7 @@ test.describe("the old rows closing into the divider", () => {
     expect(await distanceFromEnd(page)).toBeLessThanOrEqual(2);
   });
 
-  test("is gone once the fold has settled, and the new rows have not moved since it began", async ({
+  test("is gone once the fold has settled, and the new rows stay put while the list rests", async ({
     page,
   }) => {
     await watchForClosingBlock(page);
@@ -924,9 +924,10 @@ test.describe("opening and closing the fold by its button", () => {
         .getAnimations({ subtree: true })
         .filter(
           (animation) =>
-            animation instanceof CSSTransition &&
-            animation.transitionProperty === "opacity" &&
             animation.effect instanceof KeyframeEffect &&
+            animation.effect
+              .getKeyframes()
+              .some((keyframe) => "opacity" in keyframe) &&
             /Old (answer|question)/u.test(
               animation.effect.target?.textContent ?? "",
             ),
