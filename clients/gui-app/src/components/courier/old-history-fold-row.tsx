@@ -140,20 +140,23 @@ function OldHistoryClosingRows(props: {
 }
 
 /**
- * An old row's box, which fades in when it mounts because the person has just
- * opened the fold onto it (`justOpened`, asked once as it mounts). A row the
- * list draws later, as the reader scrolls, is simply there.
+ * Fades in the old row it follows when it mounts because the person has just
+ * opened the fold onto it (`justOpened`, asked once as it mounts); a row the
+ * list draws later, as the reader scrolls, is simply there. It adds no box
+ * around the row, whose markup stays as it is: a hidden marker after it finds
+ * the list's own container for the row, and only that container's opacity is
+ * animated, never its place.
  */
 export function OldHistoryRowFadeIn(props: {
   readonly justOpened: () => boolean;
   readonly children: ReactNode;
 }): ReactNode {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLSpanElement>(null);
   const { justOpened } = props;
   useLayoutEffect(() => {
-    const node = ref.current;
-    if (node === null || !justOpened()) return;
-    const fading = node.animate([{ opacity: 0 }, { opacity: 1 }], {
+    const container = ref.current?.parentElement ?? null;
+    if (container === null || !justOpened()) return;
+    const fading = container.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: OLD_HISTORY_FOLD_EASE_MS,
       easing: FOLD_EASE,
     });
@@ -161,5 +164,10 @@ export function OldHistoryRowFadeIn(props: {
       fading.cancel();
     };
   }, [justOpened]);
-  return <div ref={ref}>{props.children}</div>;
+  return (
+    <>
+      {props.children}
+      <span ref={ref} hidden />
+    </>
+  );
 }
