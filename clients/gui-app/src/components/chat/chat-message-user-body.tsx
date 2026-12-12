@@ -873,6 +873,7 @@ function UserMessageDisplayView({
           accentColor={tombstoneIdentity.accentColor}
           label={profileProvenance.label}
           removed={profileProvenance.removedOnThisHost}
+          courierSkin={courierSkin}
         />
       ) : null}
     </div>
@@ -1144,15 +1145,23 @@ function UserMessageTombstonedProfileFooter({
   accentColor,
   label,
   removed,
+  courierSkin,
 }: {
   readonly profileId: string;
   readonly harnessId: ProviderId;
   readonly accentColor: string | null;
   readonly label: string;
   readonly removed: boolean;
+  /** In a bot's conversation it follows the bubble's line, whose band reaches 8px below the line's room. */
+  readonly courierSkin: boolean;
 }): ReactNode {
   return (
-    <span className="mt-1 flex items-center gap-1.5 text-ui-xs text-muted-foreground">
+    <span
+      className={cn(
+        "flex items-center gap-1.5 text-ui-xs text-muted-foreground",
+        courierSkin ? "mt-2" : "mt-1",
+      )}
+    >
       <HarnessIcon harnessId={harnessId} />
       <AccentDot
         profileId={profileId}

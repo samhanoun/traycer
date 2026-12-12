@@ -1254,7 +1254,7 @@ const ChatTimelineRow = memo(function ChatTimelineRow({
 
 /**
  * What a row of a bot's conversation ends on: a bubble's line showing nothing
- * at rest, which opens over the gap below it; a bubble's time; or anything
+ * at rest, whose band opens over the gap below it; a bubble's time; or anything
  * else. The person's line never shows at rest: a delete waiting for its
  * confirm and an edit in progress belong to the Detailed view and draw nothing
  * here, while a row still being delivered has its footer under the line.
@@ -1294,10 +1294,11 @@ function courierRowEnding(input: {
  * after a pause, stands apart, and anything else, a split turn's inner
  * boundary included, is the `gap-2` the turn has between items when it is
  * drawn whole. A run never ends mid-turn. Off a phone, a row ending on a
- * closed line keeps the line's height instead, for the line to open in: a
- * list item paints nothing outside its own box. A phone's line opens in
- * place, and its rows stand closer, a time's line already holding a little
- * room under the time.
+ * closed line keeps the `gap-2` even at a run's end: the line keeps its own
+ * room under the bubble, and its band reaches over this gap, which a list
+ * item must keep inside its own box. A phone's line opens in place, and its
+ * rows stand closer, a time's line already holding a little room under the
+ * time.
  */
 function courierRowBottomPaddingClassName(
   endsRun: boolean,
@@ -1308,7 +1309,7 @@ function courierRowBottomPaddingClassName(
     if (ending === "time") return "pb-3";
     return endsRun ? "pb-3.75" : "pb-2";
   }
-  if (ending === "closed-line") return "pb-6.5";
+  if (ending === "closed-line") return "pb-2";
   return endsRun || ending === "time" ? "pb-4.5" : "pb-2";
 }
 

@@ -62,18 +62,28 @@ const LINE =
 const AT_REST_ROOM = "mt-2 h-4.5";
 
 /**
+ * The room a line hidden at rest keeps under its bubble, whatever follows it.
+ * With the 8px gap every item after a bubble leaves (the turn's `gap-2`, the
+ * row's `pb-2`, the `pt-2` above what a row draws under its message), it is
+ * the 26px an at-rest line's room is.
+ */
+const HOVER_ROOM = "h-4.5";
+
+/** The hidden line's band: its room and the 8px gap under it, and no lower. */
+const HOVER_BAND = "h-6.5";
+
+/**
  * The line under a bubble, inside the `group/courier-bubble` element that
  * holds both: its time and its actions, beside each other on the bubble's
  * side. The time shows while `time.shown`, the actions while `actionsShown`,
  * and both while the bubble is hovered or holds focus or one of its menus is
  * open.
  *
- * Only a line that shows something at rest takes room under its bubble. Any
- * other opens over the gap below the bubble, on a band of the chat's own
- * ground as wide as the column that hides whatever the next item puts there,
- * so nothing moves on hover and nothing covers the message; the row that ends
- * on it keeps that gap as tall as the line. On a phone it opens on a tap
- * instead, in place, growing its row while it is open.
+ * A line that shows something at rest takes room under its bubble as a line.
+ * Any other keeps {@link HOVER_ROOM} under its bubble and opens on a band over
+ * that room and the gap below it, so it never reaches the next item and
+ * nothing moves on hover. On a phone it opens on a tap instead, in place,
+ * growing its row while it is open.
  */
 export function CourierBubbleLine(props: {
   readonly side: "bot" | "person";
@@ -113,16 +123,16 @@ export function CourierBubbleLine(props: {
     );
   }
   return (
-    <div className="relative h-0 w-full">
+    <div className={cn("relative w-full", HOVER_ROOM)}>
       <div
         data-testid="courier-bubble-line"
         // On touch its 32px actions get a finger-sized hit area.
         data-mobile-shell-touch-scope=""
         className={cn(
           LINE,
-          // Its time takes the in-flow line's place; the band reaches a
-          // little lower, over the descenders of a line of text below it.
-          "absolute inset-x-0 top-0 z-10 h-7.5 bg-background py-1",
+          // Its time takes the in-flow line's place.
+          "absolute inset-x-0 top-0 py-1",
+          HOVER_BAND,
           person && "flex-row-reverse",
           OPEN_ON_POINT,
         )}
