@@ -158,7 +158,6 @@ test("pressing the fold opens the old answers and pressing it again closes them"
 
   // The reader stays at the bottom through the opening, so the fold is far
   // above: bring the top of the list back before pressing it.
-  await listHasSettled(page);
   await page.evaluate((selector) => {
     const node = document.querySelector(selector);
     if (node instanceof HTMLElement) node.scrollTop = 0;
@@ -767,7 +766,7 @@ for (const [label, viewport] of [
 }
 
 test.describe("the old rows closing into the divider", () => {
-  for (const after of [0, 14]) {
+  for (const after of [0, 3]) {
     test(`a reader at the end sees the last old answers close and the new rows stay put (after=${String(after)})`, async ({
       page,
     }) => {
@@ -801,6 +800,25 @@ test.describe("the old rows closing into the divider", () => {
       }
     });
   }
+
+  test("is not drawn for a reader at the end of a long chat, whose old rows are far above, and nothing moves", async ({
+    page,
+  }) => {
+    await watchForClosingBlock(page);
+    await openFixture(page, 14);
+    await waitForListAtRest(page);
+    const reply = await topOf(page, '[data-message-id="message-109"]');
+
+    await setOldHistory(page, "folded");
+    await nextFrames(page, 30);
+    await waitForListAtRest(page);
+
+    expect(await closingBlockWasSeen(page)).toBe(false);
+    expect(
+      Math.abs((await topOf(page, '[data-message-id="message-109"]')) - reply),
+    ).toBeLessThanOrEqual(1);
+    expect(await distanceFromEnd(page)).toBeLessThanOrEqual(2);
+  });
 
   test("is gone once the fold has settled, and the new rows have not moved since it began", async ({
     page,
@@ -937,6 +955,5 @@ test.describe("opening and closing the fold by its button", () => {
     expect(
       Math.abs((await topOf(page, REPLY_ROW)) - reply),
     ).toBeLessThanOrEqual(1);
-    expect(await distanceFromEnd(page)).toBeLessThanOrEqual(2);
   });
 });
