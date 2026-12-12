@@ -278,6 +278,7 @@ import { useComposerDraftStore } from "@/stores/composer/composer-draft-store";
 import type { ChatMessage as ChatMessageModel } from "@/stores/composer/chat-store";
 import type { StagedSandboxTarget } from "@/stores/composer/staged-sandbox-store";
 import {
+  acceptedSendMessageIds,
   dispatchedWorktreeIntentForDisplay,
   failedWorktreePathsForDisplay,
   isWindowedTranscript,
@@ -3862,6 +3863,10 @@ function useChatTileSessionViewModel(
     () => queuedPromptMessageIds(state.queue.items),
     [state.queue],
   );
+  const hostAcceptedSendIds = useMemo(
+    () => acceptedSendMessageIds(state.acceptedActions),
+    [state.acceptedActions],
+  );
   const chatWorktreeStagingKeyId = useMemo(
     () =>
       worktreeStagingKeyString({
@@ -4173,6 +4178,7 @@ function useChatTileSessionViewModel(
       pendingTurn: state.pendingTurn,
       turnObservedAt: state.turnObservedAt,
       queuedPromptMessageIds: queuedPromptIds,
+      hostAcceptedSendIds,
       waitingPersonSends: queueSplit.waiting,
       withdrawnMessageId: withdrawnMessageDeliveryId(state.messageDelivery),
       liveAssistantMessage: transcript.liveAssistantMessage,
