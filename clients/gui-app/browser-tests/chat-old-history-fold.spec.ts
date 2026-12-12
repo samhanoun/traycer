@@ -67,7 +67,9 @@ async function distanceFromEnd(page: Page): Promise<number> {
 async function foldHasSettled(page: Page): Promise<void> {
   await fold(page).evaluate(async (element) => {
     await Promise.allSettled(
-      element.getAnimations().map((animation) => animation.finished),
+      element
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
     );
   });
 }
@@ -109,13 +111,17 @@ test("the fold eases in rather than appearing at once", async ({ page }) => {
   await setOldHistory(page, "folded");
 
   await expect(fold(page)).toHaveCount(1);
-  const transition = await fold(page).evaluate((node) => {
-    const style = getComputedStyle(node);
-    return {
-      properties: style.transitionProperty,
-      duration: style.transitionDuration,
-    };
-  });
+  // The ease is on the box inside the fold, which holds the divider.
+  const transition = await fold(page)
+    .locator(":scope > div")
+    .last()
+    .evaluate((node) => {
+      const style = getComputedStyle(node);
+      return {
+        properties: style.transitionProperty,
+        duration: style.transitionDuration,
+      };
+    });
   expect(transition.properties).toContain("opacity");
   expect(transition.properties).toContain("grid-template-rows");
   expect(transition.duration).not.toBe("0s");
@@ -561,5 +567,359 @@ test.describe("on a phone", () => {
     const point = await centreOf(fold(page).getByRole("button"));
     await page.mouse.click(point.x, point.y);
     await expect(oldAnswer(page).first()).toBeVisible();
+  });
+});
+
+const CLOSING = "[data-old-history-closing]";
+const HER_ROW = '[data-message-id="message-80"]';
+const REPLY_ROW = '[data-message-id="message-81"]';
+const EASE_MS = 300;
+
+/**
+ * Records whether the closing block was ever added to the page, from before the
+ * first frame: it lives 300 ms, which a poll can miss.
+ */
+async function watchForClosingBlock(page: Page): Promise<void> {
+  await page.addInitScript((selector) => {
+    const seen = { value: false };
+    Reflect.set(window, "__closingSeen", seen);
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const added of record.addedNodes) {
+          if (
+            added instanceof Element &&
+            (added.matches(selector) || added.querySelector(selector) !== null)
+          ) {
+            seen.value = true;
+          }
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
+  }, CLOSING);
+}
+
+async function closingBlockWasSeen(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const seen: unknown = Reflect.get(window, "__closingSeen");
+    return typeof seen === "object" && seen !== null
+      ? Reflect.get(seen, "value") === true
+      : false;
+  });
+}
+
+/**
+ * Test-only harness: the product ends the ease on a real 300 ms timer, which
+ * a test stepping the animations by hand cannot control. This holds that one
+ * timer back so the closing block stays mounted for as long as the steps take.
+ */
+async function holdTheEaseTimer(page: Page): Promise<void> {
+  await page.addInitScript((ms) => {
+    const original = window.setTimeout;
+    window.setTimeout = ((
+      handler: TimerHandler,
+      delay?: number,
+      ...rest: unknown[]
+    ) =>
+      original(
+        handler,
+        delay === ms ? 600_000 : delay,
+        ...rest,
+      )) as typeof window.setTimeout;
+  }, EASE_MS);
+}
+
+async function topOf(page: Page, selector: string): Promise<number> {
+  return page.evaluate((target) => {
+    const node = document.querySelector(target);
+    if (node === null) throw new Error(`nothing matches ${target}`);
+    return node.getBoundingClientRect().top;
+  }, selector);
+}
+
+/**
+ * Folds the old part and stops every animation it started, at its start.
+ * The list's own clock no longer moves the rows; `seekTo` does.
+ */
+async function foldAndPause(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    window.__foldProbe?.setOldHistory("folded");
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        resolve();
+      });
+    });
+    for (const animation of document.getAnimations()) animation.pause();
+  });
+}
+
+async function seekTo(page: Page, milliseconds: number): Promise<void> {
+  await page.evaluate((time) => {
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = time;
+    }
+  }, milliseconds);
+  await nextFrames(page, 3);
+}
+
+/**
+ * The list re-seats its rows when it comes to rest, and its scroll node carries
+ * this attribute while a re-seat waits for that.
+ */
+const REST_WAIT_ATTRIBUTE = "data-row-slice-rest-wait";
+
+async function waitForListAtRest(page: Page): Promise<void> {
+  await nextFrames(page, 2);
+  await page.waitForFunction(
+    ({ selector, attribute }) =>
+      document.querySelector(selector)?.hasAttribute(attribute) === false,
+    { selector: SCROLLER, attribute: REST_WAIT_ATTRIBUTE },
+  );
+  await nextFrames(page, 2);
+}
+
+for (const [label, viewport] of [
+  ["desktop", { width: 1100, height: 760 }],
+  ["phone 390", { width: 390, height: 780 }],
+] as const) {
+  test.describe(`the divider, ${label}`, () => {
+    test.use({ viewport });
+
+    test("sits in the centre of the reading column, its rules out to the column's edges", async ({
+      page,
+    }) => {
+      await openFixture(page, 3);
+      await setOldHistory(page, "folded");
+      await expect(fold(page)).toHaveCount(1);
+      await foldHasSettled(page);
+      await waitForListAtRest(page);
+
+      const geometry = await page.evaluate(
+        ({ row, selector }) => {
+          const reply = document.querySelector(row);
+          const divider = document.querySelector(selector);
+          const button = divider?.querySelector("button");
+          if (reply === null || !divider || !button) {
+            throw new Error("the reply row or the divider is missing");
+          }
+          const column = reply.getBoundingClientRect();
+          // The column's content box: the row has 1rem of padding a side.
+          const left = column.left + 16;
+          const right = column.right - 16;
+          const rules = [...divider.querySelectorAll("[aria-hidden='true']")]
+            .filter((node) => node.classList.contains("h-px"))
+            .map((node) => node.getBoundingClientRect());
+          const box = button.getBoundingClientRect();
+          return {
+            columnCentre: (left + right) / 2,
+            buttonCentre: box.left + box.width / 2,
+            ruleStart: Math.min(...rules.map((rule) => rule.left)),
+            ruleEnd: Math.max(...rules.map((rule) => rule.right)),
+            left,
+            right,
+            rules: rules.length,
+          };
+        },
+        { row: REPLY_ROW, selector: '[data-testid="old-history-fold"]' },
+      );
+
+      expect(geometry.rules).toBe(2);
+      expect(
+        Math.abs(geometry.buttonCentre - geometry.columnCentre),
+      ).toBeLessThanOrEqual(1);
+      expect(Math.abs(geometry.ruleStart - geometry.left)).toBeLessThanOrEqual(
+        1,
+      );
+      expect(Math.abs(geometry.ruleEnd - geometry.right)).toBeLessThanOrEqual(
+        1,
+      );
+    });
+
+    test("is a button named for the earlier conversation and its 80 messages", async ({
+      page,
+    }) => {
+      await openFixture(page, 3);
+      await setOldHistory(page, "folded");
+
+      await expect(
+        page.getByRole("button", {
+          name: "Earlier conversation, 80 messages",
+        }),
+      ).toBeVisible();
+    });
+  });
+}
+
+test.describe("the old rows closing into the divider", () => {
+  for (const after of [0, 14]) {
+    test(`a reader at the end sees the last old answers close and the new rows stay put (after=${String(after)})`, async ({
+      page,
+    }) => {
+      await holdTheEaseTimer(page);
+      await openFixture(page, after);
+
+      await foldAndPause(page);
+
+      const closing = page.locator(CLOSING);
+      await expect(closing).toHaveCount(1);
+      await expect(closing).toContainText("Old answer 39");
+      await expect(closing).toHaveAttribute("aria-hidden", "true");
+      await expect(closing).toHaveAttribute("inert", "");
+      const her = await topOf(page, HER_ROW);
+      const reply = await topOf(page, REPLY_ROW);
+      for (let time = 0; time <= EASE_MS; time += 50) {
+        await seekTo(page, time);
+        expect(
+          Math.abs((await topOf(page, HER_ROW)) - her),
+          `her at ${String(time)}`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs((await topOf(page, REPLY_ROW)) - reply),
+          `reply at ${String(time)}`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          await distanceFromEnd(page),
+          `end at ${String(time)}`,
+        ).toBeLessThanOrEqual(2);
+      }
+    });
+  }
+
+  test("is gone once the fold has settled, and the new rows have not moved since it began", async ({
+    page,
+  }) => {
+    await watchForClosingBlock(page);
+    await openFixture(page, 3);
+
+    await setOldHistory(page, "folded");
+
+    await expect.poll(() => closingBlockWasSeen(page)).toBe(true);
+    await expect(page.locator(CLOSING)).toHaveCount(0);
+    await expect(fold(page)).toHaveCount(1);
+    await foldHasSettled(page);
+    await waitForListAtRest(page);
+    const reply = await topOf(page, REPLY_ROW);
+    const end = await distanceFromEnd(page);
+    expect(end).toBeLessThanOrEqual(2);
+
+    // Nothing moves while the list sits at rest.
+    await nextFrames(page, 30);
+    await waitForListAtRest(page);
+    expect(
+      Math.abs((await topOf(page, REPLY_ROW)) - reply),
+    ).toBeLessThanOrEqual(1);
+    expect(Math.abs((await distanceFromEnd(page)) - end)).toBeLessThanOrEqual(
+      1,
+    );
+  });
+
+  test("never appears with reduced motion, and the fold is there at once", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await watchForClosingBlock(page);
+    await openFixture(page, 3);
+
+    await setOldHistory(page, "folded");
+
+    await expect(fold(page)).toHaveCount(1);
+    await expect(oldAnswer(page)).toHaveCount(0);
+    await nextFrames(page, 30);
+    expect(await closingBlockWasSeen(page)).toBe(false);
+    expect(await distanceFromEnd(page)).toBeLessThanOrEqual(2);
+  });
+
+  test("never appears for a reader scrolled up with old and new rows in view", async ({
+    page,
+  }) => {
+    await watchForClosingBlock(page);
+    await openFixture(page, 3);
+    await page.evaluate((selector) => {
+      const node = document.querySelector(selector);
+      if (!(node instanceof HTMLElement)) throw new Error("no scroller");
+      node.scrollTop = node.scrollHeight - node.clientHeight - 350;
+    }, SCROLLER);
+    await nextFrames(page, 6);
+    await expect(oldAnswer(page).first()).toBeInViewport();
+    await expect(
+      page.getByText("New reply 1", { exact: true }),
+    ).toBeInViewport();
+
+    await setOldHistory(page, "folded");
+
+    await expect(fold(page)).toHaveCount(1);
+    await foldHasSettled(page);
+    await nextFrames(page, 30);
+    expect(await closingBlockWasSeen(page)).toBe(false);
+  });
+});
+
+test.describe("opening and closing the fold by its button", () => {
+  test("the old rows it opens fade in, and closing then reopening works as before", async ({
+    page,
+  }) => {
+    await openFixture(page, 3);
+    await setOldHistory(page, "folded");
+    await expect(fold(page)).toHaveCount(1);
+    await foldHasSettled(page);
+    await waitForListAtRest(page);
+
+    // In one page turn, so the 300 ms the fade lasts cannot pass in between.
+    const fading = await page.evaluate(async () => {
+      const button = document.querySelector(
+        '[data-testid="old-history-fold"] button',
+      );
+      if (!(button instanceof HTMLElement)) throw new Error("no button");
+      button.click();
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          resolve();
+        });
+      });
+      return document
+        .getAnimations({ subtree: true })
+        .filter(
+          (animation) =>
+            animation instanceof CSSTransition &&
+            animation.transitionProperty === "opacity" &&
+            animation.effect?.target instanceof Element &&
+            /Old (answer|question)/u.test(animation.effect.target.textContent),
+        ).length;
+    });
+    expect(fading).toBeGreaterThan(0);
+
+    await expect(oldAnswer(page).first()).toBeVisible();
+    await fold(page).getByRole("button").focus({ preventScroll: true });
+    await page.keyboard.press("Enter");
+    await expect(oldAnswer(page)).toHaveCount(0);
+    await fold(page).getByRole("button").press("Enter");
+    await expect(oldAnswer(page).first()).toBeVisible();
+  });
+
+  test("opening the fold and closing it again puts the new rows back where they were", async ({
+    page,
+  }) => {
+    await openFixture(page, 3);
+    await setOldHistory(page, "folded");
+    await expect(fold(page)).toHaveCount(1);
+    await foldHasSettled(page);
+    await waitForListAtRest(page);
+    const toggle = fold(page).getByRole("button");
+    await toggle.focus({ preventScroll: true });
+    const reply = await topOf(page, REPLY_ROW);
+
+    await page.keyboard.press("Enter");
+    await expect(oldAnswer(page).first()).toBeVisible();
+    await foldHasSettled(page);
+    await waitForListAtRest(page);
+    await page.keyboard.press("Enter");
+    await expect(oldAnswer(page)).toHaveCount(0);
+    await foldHasSettled(page);
+    await waitForListAtRest(page);
+
+    expect(
+      Math.abs((await topOf(page, REPLY_ROW)) - reply),
+    ).toBeLessThanOrEqual(1);
+    expect(await distanceFromEnd(page)).toBeLessThanOrEqual(2);
   });
 });
